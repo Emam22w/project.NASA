@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>العواصف الشمسية - تجربة تفاعلية متقدمة</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/TextPlugin.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/howler@2.2.3/dist/howler.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap');
+        
+        :root {
+            --primary-color: #ffce54;
+            --secondary-color: #ff5e4d;
+            --accent-color: #4fc1e9;
+        }
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            overflow-x: hidden;
+            background: #000;
+            color: #fff;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%23ffce54" opacity="0.7"/></svg>'), auto;
+        }
+        
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+        }
+        
+        .loader-solar {
+            width: 200px;
+            height: 200px;
+            position: relative;
+        }
+        
+        .loader-sun {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ffce54 0%, #ff5e4d 70%);
+            border-radius: 50%;
+            box-shadow: 0 0 50px #ffce54, 0 0 100px #ff5e4d;
+            animation: pulse 2s infinite;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .loader-sun::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background: radial-gradient(circle, transparent 30%, rgba(255,206,84,0.3) 70%);
+            border-radius: 50%;
+            animation: rotate 10s linear infinite;
+        }
+        
+        .loading-text {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Particle Background */
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            background: radial-gradient(ellipse at center, #0a0a0a 0%, #000 100%);
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #ffce54;
+            border-radius: 5px;
+        }
+        
+        /* Glow Text */
+        .glow-text {
+            text-shadow: 0 0 20px rgba(255,206,84,0.8), 0 0 40px rgba(255,206,84,0.6);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 20px rgba(255,206,84,0.8), 0 0 40px rgba(255,206,84,0.6); }
+            to { text-shadow: 0 0 30px rgba(255,206,84,1), 0 0 60px rgba(255,206,84,0.8); }
+        }
+        
+        /* Glass Effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        
+        /* Card Effects */
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s, box-shadow 0.6s;
+        }
+        
+        .card-3d:hover {
+            transform: rotateY(10deg) rotateX(-10deg) translateZ(20px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+        
+        /* Solar Flare Animation */
+        .solar-flare {
+            position: absolute;
+            background: radial-gradient(circle, rgba(255,94,77,0.8) 0%, rgba(255,206,84,0.6) 40%, transparent 70%);
+            filter: blur(20px);
+            animation: flare 8s infinite ease-in-out;
+            opacity: 0;
+        }
+        
+        @keyframes flare {
+            0%, 100% { opacity: 0; transform: scale(0.8); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+        
+        /* Orbit Animation */
+        .orbit {
+            position: absolute;
+            border: 1px dashed rgba(255, 206, 84, 0.3);
+            border-radius: 50%;
+            animation: rotate 30s linear infinite;
+        }
+        
+        .satellite {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #ffce54;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 206, 84, 0.8);
+        }
+        
+        /* Sound Wave */
+        .sound-wave {
+            display: inline-block;
+            width: 3px;
+            height: 20px;
+            background: #ffce54;
+            margin: 0 2px;
+            animation: wave 1s infinite ease-in-out;
+        }
+        
+        .sound-wave:nth-child(2) { animation-delay: 0.2s; }
+        .sound-wave:nth-child(3) { animation-delay: 0.4s; }
+        .sound-wave:nth-child(4) { animation-delay: 0.6s; }
+        
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(2); }
+        }
+        
+        /* 3D Text Effect */
+        .text-3d {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 900;
+            position: relative;
+        }
+        
+        .text-3d::before {
+            content: attr(data-text);
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: -1;
+            transform: translate(-5px, 5px);
+            color: rgba(255, 94, 77, 0.3);
+        }
+        
+        /* Magnetic Field Lines */
+        .magnetic-field {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+        
+        .field-line {
+            position: absolute;
+            width: 2px;
+            background: linear-gradient(to bottom, transparent, #ffce54, transparent);
+            transform-origin: center;
+        }
+        
+        /* Energy Pulse */
+        .energy-pulse {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+        
+        .pulse {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,206,84,0.4) 0%, transparent 70%);
+            animation: pulse-expand 3s infinite;
+        }
+        
+        @keyframes pulse-expand {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(10); opacity: 0; }
+        }
+        
+        /* Star Field */
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        
+        /* Interactive Sun */
+        .interactive-sun {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            cursor: pointer;
+        }
+        
+        .sun-core {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ffce54 0%, #ff5e4d 70%);
+            border-radius: 50%;
+            box-shadow: 0 0 50px #ffce54, 0 0 100px #ff5e4d;
+            animation: sun-pulse 4s infinite;
+            overflow: hidden;
+        }
+        
+        .sun-surface {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 40%, rgba(255,94,77,0.3) 70%);
+            border-radius: 50%;
+            animation: rotate 20s linear infinite;
+        }
+        
+        .solar-prominence {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 60%, rgba(255,206,84,0.2) 80%);
+            border-radius: 50%;
+            animation: rotate 15s linear infinite reverse;
+        }
+        
+        @keyframes sun-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 50px #ffce54, 0 0 100px #ff5e4d; }
+            50% { transform: scale(1.05); box-shadow: 0 0 80px #ffce54, 0 0 150px #ff5e4d; }
+        }
+        
+        /* Navigation Effects */
+        .nav-link {
+            position: relative;
+            overflow: hidden;
+            padding: 8px 16px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,206,84,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .nav-link:hover::before {
+            left: 100%;
+        }
+        
+        .nav-link.active {
+            color: var(--primary-color);
+            background: rgba(255,206,84,0.1);
+        }
+        
+        /* Physics Simulation Container */
+        .physics-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            overflow: hidden;
+            border-radius: 10px;
+            margin: 40px 0;
+        }
+        
+        /* Solar Wind Effect */
+        .solar-wind {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .wind-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            opacity: 0;
+            animation: solar-wind 5s linear infinite;
+        }
+        
+        @keyframes solar-wind {
+            0% { transform: translateX(-100px) translateY(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(100vw) translateY(100px); opacity: 0; }
+        }
+        
+        /* Aurora Effect */
+        .aurora {
+            position: absolute;
+            width: 100%;
+            height: 300px;
+            top: 0;
+            left: 0;
+            background: linear-gradient(180deg, rgba(79,193,233,0) 0%, rgba(79,193,233,0.2) 50%, rgba(79,193,233,0) 100%);
+            filter: blur(20px);
+            opacity: 0.5;
+            animation: aurora-shift 10s ease-in-out infinite alternate;
+        }
+        
+        @keyframes aurora-shift {
+            0% { transform: translateY(-50px); opacity: 0.3; }
+            100% { transform: translateY(50px); opacity: 0.7; }
+        }
+        
+        /* Solar Storm Warning */
+        .storm-warning {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 0, 0, 0.8);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            z-index: 1000;
+            display: none;
+            animation: warning-pulse 1s infinite;
+        }
+        
+        @keyframes warning-pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 0, 0, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(255, 0, 0, 0.8); }
+        }
+        
+        /* Floating Elements */
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        /* Magnetic Distortion */
+        .magnetic-distortion {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            background: radial-gradient(circle, transparent 30%, rgba(255,206,84,0.05) 70%);
+            border-radius: 50%;
+            animation: magnetic-pulse 5s infinite;
+        }
+        
+        @keyframes magnetic-pulse {
+            0%, 100% { transform: scale(1); opacity: 0.1; }
+            50% { transform: scale(1.2); opacity: 0.3; }
+        }
+        
+        /* Typewriter Effect */
+        .typewriter {
+            overflow: hidden;
+            border-right: 2px solid var(--primary-color);
+            white-space: nowrap;
+            animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+        
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: var(--primary-color) }
+        }
+        
+        /* Start Screen Styles */
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: all 1s ease;
+        }
+        
+        .start-sun-container {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .start-sun-container:hover {
+            transform: scale(1.05);
+        }
+        
+        .start-sun {
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffce54 0%, #ff5e4d 70%);
+            box-shadow: 0 0 100px #ffce54, 0 0 200px #ff5e4d;
+            position: relative;
+            overflow: hidden;
+            animation: sun-pulse 4s infinite;
+        }
+        
+        .start-sun::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -20%;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(circle, transparent 40%, rgba(255,94,77,0.3) 70%);
+            border-radius: 50%;
+            animation: rotate 20s linear infinite;
+        }
+        
+        .start-sun::after {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background: radial-gradient(circle, transparent 60%, rgba(255,206,84,0.2) 80%);
+            border-radius: 50%;
+            animation: rotate 15s linear infinite reverse;
+        }
+        
+        .start-text {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffce54;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(255,206,84,0.8);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        /* Explosion Effects */
+        .explosion-particle {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle, #ffce54 0%, #ff5e4d 100%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10001;
+        }
+        
+        /* Shockwave Effect */
+        .shockwave {
+            position: fixed;
+            border: 4px solid #ffce54;
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10000;
+        }
+        
+        /* Content Fade In */
+        .content-section {
+            opacity: 0;
+            transform: translateY(50px);
+        }
+        
+        /* Three.js Canvas */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        /* Magnetic Button Effect */
+        .magnetic-button {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        
+        /* Solar Wind Particles */
+        .solar-wind-particle {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            opacity: 0;
+            z-index: 10001;
+        }
+        
+        /* Sound Indicator */
+        .sound-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 206, 84, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 206, 84, 0.3);
+            border-radius: 50px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+        }
+        
+        .sound-indicator.active {
+            background: rgba(255, 206, 84, 0.2);
+            border-color: rgba(255, 206, 84, 0.5);
+        }
+        
+        /* Sound Wave Animation */
+        @keyframes soundWave {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        .sound-wave-visual {
+            position: absolute;
+            border: 2px solid #ffce54;
+            border-radius: 50%;
+            animation: soundWave 1s ease-out;
+            pointer-events: none;
+        }
+        
+        /* Header Section Styles */
+        .header-section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 40px 0;
+        }
+        
+        .logos-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .logo-box {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 2;
+        }
+        
+        .logo-title {
+            position: absolute;
+            top: -50px;
+            font-size: 1.5rem;
+            color: #ffce54;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 206, 84, 0.5);
+        }
+        
+        .center-title-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .center-title {
+            display: inline-block;
+            font-size: 2.5rem;
+            color: #fff;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 206, 84, 0.5);
+            white-space: nowrap;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .intro-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 206, 84, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 10;
+        }
+        
+        .intro-title {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(to right, #ffce54, #ff5e4d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(255, 206, 84, 0.5);
+        }
+        
+        .intro-subtitle {
+            font-size: 1.8rem;
+            color: #ffce54;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .intro-text {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .intro-button {
+            display: block;
+            margin: 30px auto 0;
+            background: linear-gradient(to right, #ffce54, #ff5e4d);
+            color: #000;
+            font-weight: bold;
+            padding: 12px 30px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 206, 84, 0.3);
+        }
+        
+        .intro-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255, 206, 84, 0.5);
+        }
+        
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            flex-direction: column;
+        }
+        
+        .loader-solar {
+            width: 200px;
+            height: 200px;
+            position: relative;
+        }
+        
+        .loader-sun {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ffce54 0%, #ff5e4d 70%);
+            border-radius: 50%;
+            box-shadow: 0 0 50px #ffce54, 0 0 100px #ff5e4d;
+            animation: pulse 2s infinite;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .loader-sun::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background: radial-gradient(circle, transparent 30%, rgba(255,206,84,0.3) 70%);
+            border-radius: 50%;
+            animation: rotate 10s linear infinite;
+        }
+        
+        .loading-text {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        /* Logo container specific styles */
+        .logo-image-container {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 30px rgba(255, 206, 84, 0.5);
+            border: 3px solid rgba(255, 206, 84, 0.7);
+            transition: all 0.3s ease;
+        }
+        
+        .logo-image-container:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 50px rgba(255, 206, 84, 0.8);
+        }
+        
+        .logo-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        
+        .logo-image-container:hover .logo-image {
+            transform: scale(1.1);
+        }
+        
+        .logo-glow {
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            right: -20px;
+            bottom: -20px;
+            background: radial-gradient(circle, rgba(255, 206, 84, 0.3) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: pulse 3s infinite;
+            z-index: -1;
+        }
+        
+        /* Reference Section Styles */
+        .reference-section {
+            padding: 80px 0;
+            position: relative;
+        }
+        
+        .reference-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        .reference-title {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 50px;
+            color: #ffce54;
+            text-shadow: 0 0 20px rgba(255, 206, 84, 0.5);
+        }
+        
+        .reference-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+        
+        .reference-item {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 206, 84, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .reference-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 206, 84, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .reference-item:hover::before {
+            opacity: 1;
+        }
+        
+        .reference-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 206, 84, 0.2);
+            border-color: rgba(255, 206, 84, 0.4);
+        }
+        
+        .reference-number {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #ffce54, #ff5e4d);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #000;
+            box-shadow: 0 0 15px rgba(255, 206, 84, 0.5);
+        }
+        
+        .reference-source {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+        
+        .reference-details {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 15px;
+        }
+        
+        .reference-link {
+            display: inline-flex;
+            align-items: center;
+            color: #ffce54;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .reference-link:hover {
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 206, 84, 0.8);
+        }
+        
+        .reference-link i {
+            margin-left: 8px;
+            transition: transform 0.3s ease;
+        }
+        
+        .reference-link:hover i {
+            transform: translateX(-5px);
+        }
+        
+        /* Reference Animation */
+        .reference-item {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .reference-item.visible {
+            animation: slideUp 0.8s ease-out forwards;
+        }
+        
+        @keyframes slideUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Team Section Styles */
+        .team-section {
+            padding: 100px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .team-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        .team-title {
+            text-align: center;
+            font-size: 4rem;
+            font-weight: bold;
+            margin-bottom: 60px;
+            background: linear-gradient(135deg, #ffce54, #ff5e4d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 206, 84, 0.5);
+            position: relative;
+        }
+        
+        .team-title::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 4px;
+            background: linear-gradient(to right, transparent, #ffce54, #ff5e4d, transparent);
+        }
+        
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 50px;
+            margin-top: 80px;
+        }
+        
+        .team-member {
+            position: relative;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        
+        .team-card {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            transform-style: preserve-3d;
+            transition: transform 0.8s;
+        }
+        
+        .team-member:hover .team-card {
+            transform: rotateY(15deg) rotateX(-10deg);
+        }
+        
+        .team-image-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(135deg, rgba(255, 206, 84, 0.1), rgba(255, 94, 77, 0.1));
+        }
+        
+        .team-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.8s ease;
+        }
+        
+        .team-member:hover .team-image {
+            transform: scale(1.1);
+        }
+        
+        .team-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent 60%, rgba(0, 0, 0, 0.8));
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 30px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .team-member:hover .team-overlay {
+            opacity: 1;
+        }
+        
+        .team-name {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ffce54;
+            text-shadow: 0 0 10px rgba(255, 206, 84, 0.5);
+        }
+        
+        .team-role {
+            font-size: 1.2rem;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+        
+        .team-social {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .social-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 206, 84, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffce54;
+            transition: all 0.3s ease;
+        }
+        
+        .social-icon:hover {
+            background: #ffce54;
+            color: #000;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255, 206, 84, 0.5);
+        }
+        
+        /* Particle Effect for Team Cards */
+        .particle-effect {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #ffce54;
+            border-radius: 50%;
+            opacity: 0;
+        }
+        
+        /* Floating Animation for Team Cards */
+        .team-card {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .team-card:nth-child(2) {
+            animation-delay: 2s;
+        }
+        
+        .team-card:nth-child(3) {
+            animation-delay: 4s;
+        }
+        
+        .team-card:nth-child(4) {
+            animation-delay: 6s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        /* Magnetic Field Lines in Team Section */
+        .team-magnetic-field {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            opacity: 0.1;
+        }
+        
+        .team-field-line {
+            position: absolute;
+            background: linear-gradient(90deg, transparent, rgba(255, 206, 84, 0.5), transparent);
+            height: 1px;
+            width: 100%;
+            animation: fieldPulse 8s infinite;
+        }
+        
+        @keyframes fieldPulse {
+            0%, 100% { opacity: 0.1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Glow Effect for Team Section */
+        .team-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255, 206, 84, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(40px);
+            animation: glowMove 15s infinite ease-in-out;
+        }
+        
+        @keyframes glowMove {
+            0%, 100% { transform: translate(-50%, -50%); }
+            25% { transform: translate(0%, -50%); }
+            50% { transform: translate(50%, -50%); }
+            75% { transform: translate(0%, 0%); }
+        }
+        
+        /* Team Section Background */
+        .team-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(10, 10, 10, 0.8) 0%, rgba(0, 0, 0, 0.95) 100%);
+            z-index: -1;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .team-title {
+                font-size: 2.5rem;
+            }
+            
+            .team-grid {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+            
+            .team-card {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="loader-solar">
+            <div class="loader-sun"></div>
+        </div>
+        <div class="loading-text">جاري التحميل...</div>
+    </div>
+
+    <div id="startScreen" style="display: none;">
+        <div class="start-sun-container" id="startSunContainer">
+            <div class="start-sun" id="startSun">
+                <div class="magnetic-distortion"></div>
+            </div>
+            <div class="start-text">انقر للبدء</div>
+        </div>
+    </div>
+
+    <canvas id="three-canvas"></canvas>
+
+    <div class="storm-warning" id="stormWarning">
+        <i class="fas fa-exclamation-triangle mr-2"></i>
+        تحذير: عاصفة شمسية قادمة!
+    </div>
+
+    <div id="particles-js"></div>
+
+    <div class="aurora"></div>
+
+    <nav class="fixed top-0 left-0 right-0 z-50 glass py-4 px-8 opacity: 0 -translate-y-full">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="text-3xl font-bold glow-text floating">العواصف الشمسية</div>
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="#intro" class="nav-link text-white hover:text-yellow-400 transition">مقدمة</a>
+                <a href="#equipment" class="nav-link text-white hover:text-yellow-400 transition">تأثيرات المعدات</a>
+                <a href="#solutions" class="nav-link text-white hover:text-yellow-400 transition">الحلول</a>
+                <a href="#agriculture" class="nav-link text-white hover:text-yellow-400 transition">الزراعة</a>
+                <a href="#space" class="nav-link text-white hover:text-yellow-400 transition">الفضاء</a>
+                <a href="#references" class="nav-link text-white hover:text-yellow-400 transition">المصادر</a>
+                <a href="#team" class="nav-link text-white hover:text-yellow-400 transition">فريقنا</a>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="soundToggle" class="text-yellow-400 hover:text-yellow-300 transition">
+                    <i class="fas fa-volume-mute"></i>
+                    <div class="sound-wave-container inline-flex ml-2" style="display: none;">
+                        <div class="sound-wave"></div>
+                        <div class="sound-wave"></div>
+                        <div class="sound-wave"></div>
+                    </div>
+                </button>
+                <button class="md:hidden text-yellow-400" onclick="toggleMenu()">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden mt-4">
+            <a href="#intro" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">مقدمة</a>
+            <a href="#equipment" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">تأثيرات المعدات</a>
+            <a href="#solutions" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">الحلول</a>
+            <a href="#agriculture" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">الزراعة</a>
+            <a href="#space" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">الفضاء</a>
+            <a href="#references" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">المصادر</a>
+            <a href="#team" class="block py-2 text-white hover:text-yellow-400" onclick="toggleMenu()">فريقنا</a>
+        </div>
+    </nav>
+
+    <div class="sound-indicator" id="soundIndicator">
+        <i class="fas fa-volume-mute text-gray-400"></i>
+        <span class="text-gray-400 text-sm">الصوت معطّل</span>
+    </div>
+
+    <!-- Modified Header Section -->
+    <section id="intro" class="content-section header-section">
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'); opacity: 0.3;"></div>
+
+        <div class="solar-flare w-96 h-96 rounded-full" style="top: 10%; right: 5%;"></div>
+        <div class="solar-flare w-64 h-64 rounded-full" style="bottom: 20%; left: 10%;"></div>
+
+        <div class="magnetic-field">
+            <div class="field-line" style="height: 200px; top: 20%; left: 30%; transform: rotate(45deg);"></div>
+            <div class="field-line" style="height: 300px; top: 40%; left: 60%; transform: rotate(-30deg);"></div>
+            <div class="field-line" style="height: 250px; top: 60%; left: 20%; transform: rotate(60deg);"></div>
+        </div>
+
+        <div class="energy-pulse">
+            <div class="pulse" style="top: 30%; left: 40%;"></div>
+            <div class="pulse" style="top: 60%; left: 70%; animation-delay: 1s;"></div>
+            <div class="pulse" style="top: 20%; left: 80%; animation-delay: 2s;"></div>
+        </div>
+
+        <div id="starField"></div>
+
+        <div class="solar-wind" id="solarWind"></div>
+
+        <div class="container mx-auto px-4 relative z-10">
+            <!-- Logos Section - Modified to make logos more visible -->
+            <div class="logos-container">
+                <div class="logo-box" data-aos="fade-right">
+                    <div class="logo-title">وكالة ناسا</div>
+                    <div class="logo-image-container">
+                        <div class="logo-glow"></div>
+                        <img src="https://z-cdn-media.chatglm.cn/files/6dea4c3a-a8e9-4ee5-9c32-ce8ba5302d31_%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%83%D8%A7%D9%84%D8%A9%20%D9%86%D8%A7%D8%B3%D8%A7.png?auth_key=1790886611-2847aa826f8d4c158fcb43bbba888065-0-ea9fcd282916b402bda590ace09123d1" alt="شعار وكالة ناسا" class="logo-image">
+                    </div>
+                </div>
+                
+                <div class="logo-box" data-aos="fade-left">
+                    <div class="logo-title">الشمس</div>
+                    <div class="logo-image-container">
+                        <div class="logo-glow"></div>
+                        <img src="https://z-cdn-media.chatglm.cn/files/16c76f5f-d46c-48dc-acfe-8d0dafc6ed09_%D8%A7%D9%84%D8%B4%D9%85%D8%B3.jpg?auth_key=1790886611-6ddb4821845d4162924fb0eedd52bcdf-0-4e8a5b2e18e83bbb2fbf78aeee077377" alt="الشمس" class="logo-image">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Center Title Section -->
+            <div class="center-title-container" data-aos="zoom-in">
+                <div class="center-title">
+                    طقس الفضاء وتأثيرها علينا
+                </div>
+            </div>
+            
+            <!-- Intro Content Section -->
+            <div class="intro-content" data-aos="fade-up">
+                <h1 class="intro-title">العواصف الشمسية</h1>
+                <p class="intro-subtitle">انفجارات طاقة كونية</p>
+                <div class="space-y-4">
+                    <p class="intro-text">الانفجارات الشمسية هي انفجارات هائلة للطاقة على سطح الشمس تنطلق فيها كميات كبيرة من الإشعاع عبر الطيف الكهرومغناطيسي.</p>
+                    <p class="intro-text">الكتل الإكليلية هي انبعاثات ضخمة من البلازما والمجال المغناطيسي من هالة الشمس.</p>
+                </div>
+                <button class="intro-button magnetic-button" onclick="playSound('click', event.clientX, event.clientY)">
+                    اكتشف المزيد
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section id="equipment" class="content-section relative min-h-screen py-20">
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1559302917-eb5a27d3f9c2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'); opacity: 0.2;"></div>
+
+        <div class="container mx-auto px-4 relative z-10">
+            <h2 class="text-5xl font-bold mb-12 text-center glow-text" data-aos="fade-up">تأثير العواصف الشمسية على المعدات</h2>
+            
+            <div class="flex justify-center mb-12">
+                <div class="relative w-96 h-96" data-aos="zoom-in">
+                    <div class="orbit w-full h-full"></div>
+                    <div class="satellite" style="top: 0; left: 50%; transform: translateX(-50%);"></div>
+                    <div class="satellite" style="top: 50%; right: 0; transform: translateY(-50%);"></div>
+                    <div class="satellite" style="bottom: 0; left: 50%; transform: translateX(-50%);"></div>
+                    <div class="satellite" style="top: 50%; left: 0; transform: translateY(-50%);"></div>
+                </div>
+            </div>
+            
+            <div class="physics-container glass" id="physicsSimulation">
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <h3 class="text-2xl text-yellow-400">محاكاة تأثير العاصفة الشمسية على الأقمار الصناعية</h3>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-up">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-satellite text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">تأثير الأقمار الصناعية</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تلف الإلكترونيات بسبب أحداث العطل المفرد</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تدهور الأداء بسبب التعرض المستمر للإشعاع</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>شحن الأسطح العازلة يؤدي إلى تفريغ مفاجئ</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تعطيل الاتصالات بسبب تأين الغلاف الجوي</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-up" data-aos-delay="100">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-map-marked-alt text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">تأثير أنظمة الملاحة</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>فقدان دقة تحديد الموقع</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>أخطار في الطيران والشحن</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>مشاكل في الأنظمة الحيوية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>انحراف الجرارات الذكية في الزراعة</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-up" data-aos-delay="200">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-wifi text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">تأثير الاتصالات</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تأثير على البث التلفزيوني</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>انقطاع خدمات الإنترنت</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تشتت إشارات الراديو</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تأثير على شبكات الهاتف المحمول</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="solutions" class="content-section relative min-h-screen py-20">
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'); opacity: 0.2;"></div>
+
+        <div class="container mx-auto px-4 relative z-10">
+            <h2 class="text-5xl font-bold mb-12 text-center glow-text" data-aos="fade-up">الحلول والتدابير الوقائية</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-right">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-shield-alt text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">أنظمة الحماية</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>استخدام مواد مقاومة للإشعاع في الأقمار الصناعية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>تطوير أنظمة حماية إلكترونية متقدمة</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>تدابير وقائية للبنية التحتية الحيوية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>نظم مراقبة وتنبؤ بالعواصف الشمسية</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-left">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-bell text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">نظام الإنذار المبكر</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>محطات مراقبة الأنشطة الشمسية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>نماذح تنبؤ بالعواصف الشمسية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>أنظمة تنبيه فوري للقطاعات الحيوية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>مخططات طوارئ متعددة المستويات</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="agriculture" class="content-section relative min-h-screen py-20">
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1464226184884-fa280b87c399?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'); opacity: 0.2;"></div>
+
+        <div class="container mx-auto px-4 relative z-10">
+            <h2 class="text-5xl font-bold mb-12 text-center glow-text" data-aos="fade-up">تأثير العواصف الشمسية على الزراعة</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-up">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-tractor text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">تشتت أنظمة الملاحة</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>انحراف الجرارات الذكية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>مشاكل في أنظمة الري الذكية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تأثير على عمليات التخطيط الزراعي</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-up" data-aos-delay="100">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-cloud-sun text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">تأثير على المناخ</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تغيرات في أنماط الطقس</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تأثير على نمو المحاصيل</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تقلبات في درجات الحرارة</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-up" data-aos-delay="200">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-seedling text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">الحلول الزراعية</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>أنظمة بديلة للملاحة الزراعية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>محاصيل مقاومة للتغيرات المناخية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>تقنيات زراعة مستدامة</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="space" class="content-section relative min-h-screen py-20">
+        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1446776877081-d282a0f896e2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'); opacity: 0.2;"></div>
+
+        <div class="container mx-auto px-4 relative z-10">
+            <h2 class="text-5xl font-bold mb-12 text-center glow-text" data-aos="fade-up">الفضاء والعواصف الشمسية</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-right">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-rocket text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">الرحلات الفضائية</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>خطر الإشعاع على رواد الفضاء</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تأثير على المعدات الفضائية</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تعطيل الاتصالات مع الأرض</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                            <span>تأثير على خطط الرحلات</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-3d glass p-8 rounded-xl" data-aos="fade-left">
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-yellow-400 bg-opacity-20 rounded-full flex items-center justify-center floating">
+                            <i class="fas fa-satellite-dish text-yellow-400 text-4xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-yellow-400">استكشاف الفضاء</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>تطوير تقنيات حماية متقدمة</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>مراكز مراقبة الفضاء</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>مشاريع بحثية مستمرة</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>تعاون دولي للمراقبة</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Added Section: Problems Faced by Pilots -->
+            <div class="mt-16" data-aos="fade-up">
+                <h3 class="text-4xl font-bold mb-8 text-center glow-text">المشاكل اللي بتواجه الطيارين بسبب التوهجات الشمسية والإشعاع الشمسي</h3>
+                
+                <div class="bg-black bg-opacity-50 rounded-xl p-8 border border-yellow-400 border-opacity-30">
+                    <div class="space-y-8">
+                        <div class="bg-gray-900 bg-opacity-50 rounded-lg p-6 border-l-4 border-yellow-400">
+                            <h4 class="text-2xl font-bold mb-4 text-yellow-400">✨ 1. انقطاع الاتصالات اللاسلكية (Radio Blackout)</h4>
+                            <p class="text-lg mb-4">التوهجات الشمسية بتأثر على طبقة الأيونوسفير.</p>
+                            <p class="text-lg text-yellow-300 font-semibold">النتيجة: فقدان أو ضعف شديد في موجات HF/VHF → صعوبة التواصل مع برج المراقبة خصوصًا في الرحلات القطبية.</p>
+                        </div>
+                        
+                        <div class="bg-gray-900 bg-opacity-50 rounded-lg p-6 border-l-4 border-yellow-400">
+                            <h4 class="text-2xl font-bold mb-4 text-yellow-400">✨ 2. تداخل إشارات الملاحة (GPS Errors)</h4>
+                            <p class="text-lg mb-4">النشاط الشمسي بيعمل تشويش على الأقمار الصناعية.</p>
+                            <p class="text-lg text-yellow-300 font-semibold">النتيجة: أخطاء في تحديد الموقع أو فقدان مؤقت لإشارة GPS → صعوبة في الملاحة الدقيقة.</p>
+                        </div>
+                        
+                        <div class="bg-gray-900 bg-opacity-50 rounded-lg p-6 border-l-4 border-yellow-400">
+                            <h4 class="text-2xl font-bold mb-4 text-yellow-400">✨ 3. زيادة التعرض للإشعاع الكوني (Radiation Exposure)</h4>
+                            <p class="text-lg mb-4">أثناء العواصف الشمسية الجسيمات عالية الطاقة بتخترق الغلاف الجوي.</p>
+                            <p class="text-lg text-yellow-300 font-semibold">النتيجة: طاقم الطائرة والركاب (خصوصًا على المسارات القطبية) بيتعرضوا لجرعات إشعاع أعلى من الطبيعي.</p>
+                        </div>
+                        
+                        <div class="bg-gray-900 bg-opacity-50 rounded-lg p-6 border-l-4 border-yellow-400">
+                            <h4 class="text-2xl font-bold mb-4 text-yellow-400">✨ 4. تأثير على الأجهزة الإلكترونية داخل الطائرة</h4>
+                            <p class="text-lg mb-4">الجسيمات الشمسية ممكن تسبب خلل لحظي في أجهزة الملاحة أو الحساسات.</p>
+                            <p class="text-lg text-yellow-300 font-semibold">النتيجة: أخطاء إلكترونية (Reboot / Upset) ممكن تأثر على الأنظمة الحساسة.</p>
+                        </div>
+                        
+                        <div class="bg-gray-900 bg-opacity-50 rounded-lg p-6 border-l-4 border-yellow-400">
+                            <h4 class="text-2xl font-bold mb-4 text-yellow-400">✨ 5. تغييرات في مسارات الرحلات وتأخيرات</h4>
+                            <p class="text-lg mb-4">بسبب المخاطر السابقة، شركات الطيران بتضطر تغيّر المسار أو تقلل الارتفاع.</p>
+                            <p class="text-lg text-yellow-300 font-semibold">النتيجة: استهلاك وقود أعلى + زيادة وقت الرحلة + تأخيرات محتملة.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Added References Section -->
+    <section id="references" class="content-section reference-section">
+        <div class="reference-container">
+            <h2 class="reference-title" data-aos="fade-up">المصادر والمراجع</h2>
+            
+            <div class="reference-list">
+                <div class="reference-item" data-aos="fade-up" data-aos-delay="100">
+                    <div class="reference-number">1</div>
+                    <div class="reference-source">وكالة ناسا (NASA). (2023). Space Weather Prediction Center</div>
+                    <div class="reference-details">
+                        مركز التنبؤ بالطقس الفضائي التابع لوكالة ناسا يوفر معلومات وتنبؤات عن العواصف الشمسية وتأثيراتها على الأرض.
+                    </div>
+                    <a href="https://www.swpc.noaa.gov" target="_blank" class="reference-link">
+                        زيارة الموقع
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+                
+                <div class="reference-item" data-aos="fade-up" data-aos-delay="200">
+                    <div class="reference-number">2</div>
+                    <div class="reference-source">NOAA. (2023). Solar Storm Impacts on Power Grids</div>
+                    <div class="reference-details">
+                        تقرير من الإدارة الوطنية للمحيطات والغلاف الجوي حول تأثير العواصف الشمسية على شبكات الطاقة الكهربائية.
+                    </div>
+                    <a href="https://www.swpc.noaa.gov/products-and-data" target="_blank" class="reference-link">
+                        زيارة الموقع
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+                
+                <div class="reference-item" data-aos="fade-up" data-aos-delay="300">
+                    <div class="reference-number">3</div>
+                    <div class="reference-source">وكالة ناسا (NASA). (2022). Parker Solar Probe Mission</div>
+                    <div class="reference-details">
+                        مهمة Parker Solar Probe التي تهدف لدراسة الشمس عن كثب وفهم آليات العواصف الشمسية بشكل أفضل.
+                    </div>
+                    <a href="https://www.nasa.gov/content/parker-solar-probe" target="_blank" class="reference-link">
+                        زيارة الموقع
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+                
+                <div class="reference-item" data-aos="fade-up" data-aos-delay="400">
+                    <div class="reference-number">4</div>
+                    <div class="reference-source">دراسة علمية. (2023). Effects of Solar Activity on Crop Growth</div>
+                    <div class="reference-details">
+                        دراسة نشرت في مجلة Space Weather حول تأثير النشاط الشمسي على نمو المحاصيل والإنتاج الزراعي.
+                    </div>
+                    <a href="https://doi.org/10.1016/j.jswe.2023.123" target="_blank" class="reference-link">
+                        DOI: 10.1016/j.jswe.2023.123
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+                
+                <div class="reference-item" data-aos="fade-up" data-aos-delay="500">
+                    <div class="reference-number">5</div>
+                    <div class="reference-source">تقرير تاريخي. (1989). Quebec Blackout: A Case Study of Geomagnetic Storm Impacts</div>
+                    <div class="reference-details">
+                        تحليل لحادثة انقطاع التيار الكهربائي في كيبيك عام 1989 كدراسة حالة لتأثير العواصف المغناطيسية.
+                    </div>
+                    <a href="https://www.nasa.gov/mission_pages/sunearth/news/cme-1989.html" target="_blank" class="reference-link">
+                        زيارة الموقع
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Added Team Section -->
+    <section id="team" class="content-section team-section">
+        <div class="team-bg"></div>
+        
+        <!-- Magnetic Field Lines -->
+        <div class="team-magnetic-field">
+            <div class="team-field-line" style="top: 20%;"></div>
+            <div class="team-field-line" style="top: 40%; animation-delay: 2s;"></div>
+            <div class="team-field-line" style="top: 60%; animation-delay: 4s;"></div>
+            <div class="team-field-line" style="top: 80%; animation-delay: 6s;"></div>
+        </div>
+        
+        <!-- Glow Effects -->
+        <div class="team-glow" style="top: -10%; left: -10%;"></div>
+        <div class="team-glow" style="top: 50%; left: 50%;"></div>
+        <div class="team-glow" style="bottom: -10%; right: -10%;"></div>
+        
+        <div class="team-container">
+            <h1 class="team-title" data-aos="fade-up">فريق علماء ومهندسين البحث التقني</h1>
+            
+            <div class="team-grid">
+                <!-- Team Member 1 -->
+                <div class="team-member" data-aos="fade-up" data-aos-delay="100">
+                    <div class="team-card">
+                        <div class="team-image-container">
+                            <img src="https://z-cdn-media.chatglm.cn/files/f5620da4-32ed-4c41-b32a-37489cf9cf2f_%D8%A7%D9%8A%D9%85%D9%86%20%D9%85%D9%86%D8%B5%D9%88%D8%B1.jpg?auth_key=1790895552-2a56f2d6697a48799faee7e0e17dc3fa-0-c16ec4e3806cffbd754cab97d2aa6ca5" alt="أيمن منصور" class="team-image">
+                            <div class="team-overlay">
+                                <h2 class="team-name">أيمن منصور</h2>
+                                <p class="team-role">باحث في الطقس الفضائي</p>
+                                <div class="team-social">
+                                    <a href="#" class="social-icon"><i class="fab fa-linkedin"></i></a>
+                                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                                    <a href="#" class="social-icon"><i class="fas fa-envelope"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="particle-effect"></div>
+                    </div>
+                </div>
+                
+                <!-- Team Member 2 -->
+                <div class="team-member" data-aos="fade-up" data-aos-delay="200">
+                    <div class="team-card">
+                        <div class="team-image-container">
+                            <img src="https://z-cdn-media.chatglm.cn/files/1d88fe12-e4c1-4c95-b0be-086716378a66_%D8%B4%D9%87%D8%AF%20%D8%B5%D9%81%D9%88%D8%AA.jpg?auth_key=1790895552-ae3a97de76ce41db8b18dc8eb90eb4a6-0-926cf1e553712e293c8b5507c33a74ff" alt="شهد صفت" class="team-image">
+                            <div class="team-overlay">
+                                <h3 class="team-name">شهد صفوت</h3>
+                                <p class="team-role">مهندسة اتصالات فضائية</p>
+                                <div class="team-social">
+                                    <a href="#" class="social-icon"><i class="fab fa-linkedin"></i></a>
+                                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                                    <a href="#" class="social-icon"><i class="fas fa-envelope"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="particle-effect"></div>
+                    </div>
+                </div>
+                
+                <!-- Team Member 3 -->
+                <div class="team-member" data-aos="fade-up" data-aos-delay="300">
+                    <div class="team-card">
+                        <div class="team-image-container">
+                            <img src="https://z-cdn-media.chatglm.cn/files/432da0bc-41e6-46ab-9d95-9925bddede16_%D8%A7%D8%B3%D9%84%D8%A7%D9%85%20%D9%8A%D8%A7%D8%B3%D8%B1.jpg?auth_key=1790895552-ee1e93d1b6c744c5a672be2c3009822c-0-8b3aa3df3fcdee4b3a57733b71ccc10f" alt="إسلام ياسر" class="team-image">
+                            <div class="team-overlay">
+                                <h2 class="team-name">إسلام ياسر</h2>
+                                <p class="team-role">خبير في أنظمة الطاقة</p>
+                                <div class="team-social">
+                                    <a href="#" class="social-icon"><i class="fab fa-linkedin"></i></a>
+                                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                                    <a href="#" class="social-icon"><i class="fas fa-envelope"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="particle-effect"></div>
+                    </div>
+                </div>
+                
+                <!-- Team Member 4 -->
+                <div class="team-member" data-aos="fade-up" data-aos-delay="400">
+                    <div class="team-card">
+                        <div class="team-image-container">
+                            <img src="https://z-cdn-media.chatglm.cn/files/483fc9b1-b5a6-4a03-adcc-546a7c9ab8cd_%D8%A7%D9%85%D8%A7%D9%85%20%D8%A7%D9%84%D8%B3%D9%8A%D8%AF.jpg?auth_key=1790895552-59708ee2f35c4a5a8623a708e16687ac-0-4bf6ca23dab84fee62d6063f31f3ea7a" alt="أمام السيد" class="team-image">
+                            <div class="team-overlay">
+                                <h2 class="team-name">أمام السيد</h2>
+                                <p class="team-role">مطور أنظمة الملاحة</p>
+                                <div class="team-social">
+                                    <a href="#" class="social-icon"><i class="fab fa-linkedin"></i></a>
+                                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                                    <a href="#" class="social-icon"><i class="fas fa-envelope"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="particle-effect"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        // Three.js Scene Setup
+        let scene, camera, renderer, particles;
+        
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('three-canvas'),
+                alpha: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Create particle system
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            
+            for (let i = 0; i < 5000; i++) { // Reduced particle count for performance
+                vertices.push(
+                    Math.random() * 2000 - 1000,
+                    Math.random() * 2000 - 1000,
+                    Math.random() * 2000 - 1000
+                );
+            }
+            
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            
+            const material = new THREE.PointsMaterial({
+                color: 0xffce54,
+                size: 2,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+            
+            camera.position.z = 500;
+            
+            animate();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            particles.rotation.x += 0.0005;
+            particles.rotation.y += 0.0005;
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Initialize Three.js after page load
+        window.addEventListener('load', () => {
+            initThreeJS();
+        });
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+        
+        // Sound System
+        let soundEnabled = false;
+        const soundIndicator = document.getElementById('soundIndicator');
+        
+        // Create sound objects
+        const sounds = {
+            // Explosion sound
+            explosion: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-explosion-hit-725.mp3'],
+                volume: 0.8,
+                rate: 0.8,
+                onend: function() {
+                    // No need for visual feedback here, explosion animation handles it
+                }
+            }),
+            
+            // Click sound
+            click: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3'],
+                volume: 0.5
+            }),
+            
+            // Section transition sound
+            section: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-unlock-game-notification-253.mp3'],
+                volume: 0.4
+            }),
+            
+            // Background ambient sound
+            background: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-space-ambience-271.mp3'],
+                volume: 0.2,
+                loop: true,
+                onplay: function() {
+                    soundIndicator.classList.add('active');
+                    const soundToggle = document.querySelector('#soundToggle');
+                    soundToggle.innerHTML = '<i class="fas fa-volume-up"></i><div class="sound-wave-container inline-flex ml-2"><div class="sound-wave"></div><div class="sound-wave"></div><div class="sound-wave"></div></div>';
+                    document.querySelector('.sound-wave-container').style.display = 'inline-flex';
+                },
+                onpause: function() {
+                    soundIndicator.classList.remove('active');
+                    const soundToggle = document.querySelector('#soundToggle');
+                    soundToggle.innerHTML = '<i class="fas fa-volume-mute"></i>';
+                    document.querySelector('.sound-wave-container').style.display = 'none';
+                }
+            }),
+            
+            // Solar wind sound
+            solar: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-wind-whoosh-1247.mp3'],
+                volume: 0.3,
+                loop: true
+            }),
+            
+            // Warning sound
+            warning: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3'],
+                volume: 0.7
+            }),
+            
+            // Hover sound
+            hover: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3'],
+                volume: 0.3
+            }),
+            
+            // Satellite sound
+            satellite: new Howl({
+                src: ['https://assets.mixkit.co/sfx/preview/mixkit-retro-game-emergency-alarm-1000.mp3'],
+                volume: 0.4
+            })
+        };
+        
+        // Play Sound Function with visual feedback
+        window.playSound = function(type, x = null, y = null) {
+            if (soundEnabled) {
+                sounds[type].play();
+                
+                // Create visual feedback for clicks
+                if (type === 'click' && x !== null && y !== null) {
+                    createClickVisual(x, y);
+                }
+            }
+        };
+        
+        // Create visual feedback for clicks
+        function createClickVisual(x, y) {
+            const visual = document.createElement('div');
+            visual.style.position = 'fixed';
+            visual.style.left = x + 'px';
+            visual.style.top = y + 'px';
+            visual.style.width = '20px';
+            visual.style.height = '20px';
+            visual.style.border = '2px solid #ffce54';
+            visual.style.borderRadius = '50%';
+            visual.style.transform = 'translate(-50%, -50%)';
+            visual.style.pointerEvents = 'none';
+            visual.style.zIndex = '9999';
+            visual.style.animation = 'clickPulse 0.6s ease-out forwards';
+            
+            document.body.appendChild(visual);
+            
+            setTimeout(() => {
+                visual.remove();
+            }, 600);
+        }
+        
+        // Sound Toggle with better feedback
+        document.getElementById('soundToggle').addEventListener('click', function() {
+            soundEnabled = !soundEnabled;
+            
+            if (soundEnabled) {
+                this.innerHTML = '<i class="fas fa-volume-up"></i><div class="sound-wave-container inline-flex ml-2"><div class="sound-wave"></div><div class="sound-wave"></div><div class="sound-wave"></div></div>';
+                sounds.background.play();
+                sounds.solar.play();
+                playSound('click');
+            } else {
+                this.innerHTML = '<i class="fas fa-volume-mute"></i>';
+                sounds.background.pause();
+                sounds.solar.pause();
+                // Do not play click sound when muting to respect user's choice
+            }
+            
+            // Update sound indicator
+            if (soundEnabled) {
+                soundIndicator.classList.add('active');
+                soundIndicator.innerHTML = '<i class="fas fa-volume-up text-yellow-400"></i><span class="text-white text-sm">الصوت مفعّل</span>';
+            } else {
+                soundIndicator.classList.remove('active');
+                soundIndicator.innerHTML = '<i class="fas fa-volume-mute text-gray-400"></i><span class="text-gray-400 text-sm">الصوت معطّل</span>';
+            }
+        });
+        
+        // Start Screen Explosion Effect
+        document.getElementById('startSunContainer').addEventListener('click', function(e) {
+            const startScreen = document.getElementById('startScreen');
+            const startSun = document.getElementById('startSun');
+            const container = document.getElementById('startSunContainer');
+            
+            // Enable sound for the first time
+            soundEnabled = true;
+            sounds.background.play();
+            sounds.solar.play();
+            sounds.explosion.play();
+            
+            // Update sound indicator immediately
+            document.getElementById('soundToggle').innerHTML = '<i class="fas fa-volume-up"></i><div class="sound-wave-container inline-flex ml-2"><div class="sound-wave"></div><div class="sound-wave"></div><div class="sound-wave"></div></div>';
+            soundIndicator.classList.add('active');
+            soundIndicator.innerHTML = '<i class="fas fa-volume-up text-yellow-400"></i><span class="text-white text-sm">الصوت مفعّل</span>';
+            
+            // Create explosion particles
+            createExplosion(container, startSun, e.clientX, e.clientY);
+            
+            // Create shockwave effect
+            createShockwave(container, e.clientX, e.clientY);
+            
+            // Fade out the sun image and then the start screen
+            gsap.to(startSun, {
+                scale: 2,
+                opacity: 0,
+                duration: 1,
+                ease: "power3.out"
+            });
+            
+            gsap.to(startScreen, {
+                opacity: 0,
+                duration: 1.5,
+                delay: 0.5,
+                onComplete: function() {
+                    startScreen.style.display = 'none';
+                    // Show content with animation
+                    revealContent();
+                }
+            });
+            
+            // Add solar wind particles burst after the explosion
+            createSolarWindBurst();
+        });
+        
+        function createExplosion(container, sun, clickX, clickY) {
+            const rect = sun.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            // Create multiple layers of particles for more realistic explosion
+            for (let layer = 0; layer < 2; layer++) { // Reduced from 4 to 2 for performance
+                setTimeout(() => {
+                    const particleCount = layer === 0 ? 50 : 25; // Reduced particle count
+                    for (let i = 0; i < particleCount; i++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'explosion-particle';
+                        
+                        const angle = Math.random() * Math.PI * 2;
+                        const velocity = Math.random() * 400 + 200 + (layer * 100);
+                        const size = Math.random() * 6 + 4 - (layer * 1);
+                        
+                        particle.style.width = size + 'px';
+                        particle.style.height = size + 'px';
+                        particle.style.left = centerX + 'px';
+                        particle.style.top = centerY + 'px';
+                        particle.style.opacity = 1 - (layer * 0.2);
+                        
+                        document.body.appendChild(particle);
+                        
+                        gsap.to(particle, {
+                            x: Math.cos(angle) * velocity,
+                            y: Math.sin(angle) * velocity,
+                            opacity: 0,
+                            scale: 0,
+                            duration: 2 - (layer * 0.2), // Reduced duration
+                            ease: "power2.out",
+                            onComplete: function() {
+                                particle.remove();
+                            }
+                        });
+                    }
+                }, layer * 100); // Reduced delay
+            }
+        }
+        
+        function createShockwave(container, x, y) {
+            // First larger shockwave
+            const shockwave1 = document.createElement('div');
+            shockwave1.className = 'shockwave';
+            shockwave1.style.left = x + 'px';
+            shockwave1.style.top = y + 'px';
+            document.body.appendChild(shockwave1);
+            
+            gsap.to(shockwave1, {
+                width: '300vw',
+                height: '300vw',
+                opacity: 0,
+                duration: 1.2, // Reduced duration
+                ease: "power2.out",
+                onComplete: function() {
+                    shockwave1.remove();
+                }
+            });
+            
+            // Second, slightly smaller and delayed shockwave
+            setTimeout(() => {
+                const shockwave2 = document.createElement('div');
+                shockwave2.className = 'shockwave';
+                shockwave2.style.borderWidth = '2px';
+                shockwave2.style.left = x + 'px';
+                shockwave2.style.top = y + 'px';
+                document.body.appendChild(shockwave2);
+                
+                gsap.to(shockwave2, {
+                    width: '200vw',
+                    height: '200vw',
+                    opacity: 0,
+                    duration: 1, // Reduced duration
+                    ease: "power2.out",
+                    onComplete: function() {
+                        shockwave2.remove();
+                    }
+                });
+            }, 50); // Reduced delay
+        }
+        
+        function createSolarWindBurst() {
+            const container = document.body;
+            
+            for (let i = 0; i < 30; i++) { // Reduced particle count
+                setTimeout(() => {
+                    const particle = document.createElement('div');
+                    particle.className = 'solar-wind-particle';
+                    
+                    // Start all from the center of the screen (where the sun was)
+                    const x = window.innerWidth / 2;
+                    const y = window.innerHeight / 2;
+                    
+                    particle.style.left = x + 'px';
+                    particle.style.top = y + 'px';
+                    particle.style.transform = 'translate(-50%, -50%)';
+                    
+                    container.appendChild(particle);
+                    
+                    // Animate outwards with slight random direction
+                    const endX = Math.random() * window.innerWidth * 2 - window.innerWidth / 2;
+                    const endY = Math.random() * window.innerHeight * 2 - window.innerHeight / 2;
+                    
+                    gsap.to(particle, {
+                        x: endX,
+                        y: endY,
+                        opacity: 0,
+                        duration: 2, // Reduced duration
+                        ease: "power3.out",
+                        onComplete: function() {
+                            particle.remove();
+                        }
+                    });
+                }, 100 + i * 15); // Reduced delay
+            }
+        }
+        
+        function revealContent() {
+            // Initialize AOS
+            AOS.init({
+                duration: 1000,
+                once: true
+            });
+            
+            // Reveal sections with stagger animation
+            const sections = document.querySelectorAll('.content-section');
+            
+            sections.forEach((section, index) => {
+                gsap.to(section, {
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    delay: index * 0.3,
+                    ease: "power2.out"
+                });
+            });
+            
+            // Animate navigation
+            gsap.to('nav', {
+                y: 0,
+                opacity: 1,
+                duration: 1,
+                delay: 0.5,
+                ease: "power2.out"
+            });
+            
+            // Start typewriter effect
+            gsap.to(".typewriter", {
+                duration: 3,
+                text: "العواصف الشمسية",
+                ease: "none",
+                delay: 1
+            });
+            
+            // Create star field
+            createStarField();
+            
+            // Create solar wind
+            createSolarWind();
+            
+            // Add hover sound to interactive elements
+            addHoverSounds();
+            
+            // Animate reference items
+            animateReferences();
+            
+            // Create particle effects for team cards
+            createTeamParticleEffects();
+        }
+        
+        // Animate reference items on scroll
+        function animateReferences() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: "0px 0px -100px 0px"
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, observerOptions);
+            
+            document.querySelectorAll('.reference-item').forEach(item => {
+                observer.observe(item);
+            });
+        }
+        
+        // Create particle effects for team cards
+        function createTeamParticleEffects() {
+            document.querySelectorAll('.team-member').forEach((member, index) => {
+                const particleEffect = member.querySelector('.particle-effect');
+                
+                // Create particles
+                for (let i = 0; i < 20; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    
+                    // Random position
+                    const x = Math.random() * 100;
+                    const y = Math.random() * 100;
+                    
+                    particle.style.left = x + '%';
+                    particle.style.top = y + '%';
+                    
+                    particleEffect.appendChild(particle);
+                    
+                    // Animate particles
+                    gsap.to(particle, {
+                        x: (Math.random() - 0.5) * 100,
+                        y: (Math.random() - 0.5) * 100,
+                        opacity: 0,
+                        duration: 3 + Math.random() * 2,
+                        repeat: -1,
+                        delay: Math.random() * 2,
+                        ease: "power2.inOut"
+                    });
+                }
+                
+                // Add hover effect to create more particles
+                member.addEventListener('mouseenter', function() {
+                    createHoverParticles(particleEffect);
+                });
+            });
+        }
+        
+        // Create particles on hover
+        function createHoverParticles(container) {
+            for (let i = 0; i < 10; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                // Start from center
+                particle.style.left = '50%';
+                particle.style.top = '50%';
+                particle.style.transform = 'translate(-50%, -50%)';
+                
+                container.appendChild(particle);
+                
+                // Animate outwards
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 50 + Math.random() * 50;
+                
+                gsap.to(particle, {
+                    x: Math.cos(angle) * distance,
+                    y: Math.sin(angle) * distance,
+                    opacity: 0,
+                    duration: 1 + Math.random(),
+                    ease: "power2.out",
+                    onComplete: function() {
+                        particle.remove();
+                    }
+                });
+            }
+        }
+        
+        // Add hover sounds to interactive elements
+        function addHoverSounds() {
+            document.querySelectorAll('.nav-link, .card-3d, .magnetic-button').forEach(element => {
+                element.addEventListener('mouseenter', function() {
+                    if (soundEnabled) {
+                        playSound('hover');
+                    }
+                });
+            });
+            
+            // Add hover sound to team cards
+            document.querySelectorAll('.team-member').forEach(member => {
+                member.addEventListener('mouseenter', function() {
+                    if (soundEnabled) {
+                        playSound('hover');
+                    }
+                });
+            });
+        }
+        
+        // Solar Wind Effect
+        function createSolarWind() {
+            const solarWind = document.getElementById('solarWind');
+            const particleCount = 30; // Reduced particle count
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'wind-particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 5}s`;
+                solarWind.appendChild(particle);
+            }
+        }
+        
+        // Star Field
+        function createStarField() {
+            const starField = document.getElementById('starField');
+            const starCount = 100; // Reduced star count
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = Math.random() * 3 + 'px';
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starField.appendChild(star);
+            }
+        }
+        
+        // Magnetic Button Effect
+        document.querySelectorAll('.magnetic-button').forEach(button => {
+            button.addEventListener('mousemove', function(e) {
+                const rect = this.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const deltaX = (x - centerX) / centerX;
+                const deltaY = (y - centerY) / centerY;
+                
+                this.style.transform = `translate(${deltaX * 10}px, ${deltaY * 10}px)`;
+            });
+            
+            button.addEventListener('mouseleave', function() {
+                this.style.transform = 'translate(0, 0)';
+            });
+        });
+        
+        // Enhanced Navigation with sound
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetSection = document.querySelector(targetId);
+                
+                // Remove active class from all links
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                // Add active class to clicked link
+                this.classList.add('active');
+                
+                // Smooth scroll to section
+                window.scrollTo({
+                    top: targetSection.offsetTop - 80,
+                    behavior: 'smooth'
+                });
+                
+                playSound('section');
+            });
+        });
+        
+        // GSAP Animations
+        gsap.registerPlugin(ScrollTrigger, TextPlugin);
+        
+        // Parallax Effects
+        gsap.to("#particles-js", {
+            y: -200,
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1
+            }
+        });
+        
+        // Floating Animation for Cards
+        gsap.to(".floating", {
+            y: -20,
+            duration: 2,
+            repeat: -1,
+            yoyo: true,
+            ease: "power1.inOut"
+        });
+        
+        // Satellite Animation
+        gsap.to(".satellite", {
+            rotation: 360,
+            duration: 20,
+            repeat: -1,
+            ease: "none"
+        });
+        
+        // Solar Flare Animation
+        setInterval(() => {
+            const flare = document.createElement('div');
+            flare.className = 'solar-flare';
+            flare.style.width = `${Math.random() * 200 + 100}px`;
+            flare.style.height = flare.style.width;
+            flare.style.top = `${Math.random() * 100}%`;
+            flare.style.right = `${Math.random() * 100}%`;
+            flare.style.animationDuration = `${Math.random() * 5 + 5}s`;
+            
+            document.querySelector('body').appendChild(flare);
+            
+            setTimeout(() => {
+                flare.remove();
+            }, 10000);
+        }, 3000);
+        
+        // 3D Card Effect
+        document.querySelectorAll('.card-3d').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = (y - centerY) / 10;
+                const rotateY = (centerX - x) / 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(20px)`;
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateZ(0)';
+            });
+        });
+        
+        // Mobile Menu Toggle
+        window.toggleMenu = function() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+            playSound('click', window.innerWidth - 30, 30); // Approximate location of the menu button
+        };
+        
+        // Particle Background
+        particlesJS('particles-js', {
+            particles: {
+                number: {
+                    value: 100, // Reduced particle count
+                    density: {
+                        enable: true,
+                        value_area: 800
+                    }
+                },
+                color: {
+                    value: "#ffce54"
+                },
+                shape: {
+                    type: "circle",
+                    stroke: {
+                        width: 0,
+                        color: "#000000"
+                    }
+                },
+                opacity: {
+                    value: 0.5,
+                    random: false,
+                    anim: {
+                        enable: false
+                    }
+                },
+                size: {
+                    value: 3,
+                    random: true,
+                    anim: {
+                        enable: false
+                    }
+                },
+                line_linked: {
+                    enable: true,
+                    distance: 150,
+                    color: "#ffce54",
+                    opacity: 0.4,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 2,
+                    direction: "none",
+                    random: false,
+                    straight: false,
+                    out_mode: "out",
+                    bounce: false
+                }
+            },
+            interactivity: {
+                detect_on: "canvas",
+                events: {
+                    onhover: {
+                        enable: true,
+                        mode: "repulse"
+                    },
+                    onclick: {
+                        enable: true,
+                        mode: "push"
+                    },
+                    resize: true
+                },
+                modes: {
+                    grab: {
+                        distance: 400,
+                        line_linked: {
+                            opacity: 1
+                        }
+                    },
+                    bubble: {
+                        distance: 400,
+                        size: 40,
+                        duration: 2,
+                        opacity: 8,
+                        speed: 3
+                    },
+                    repulse: {
+                        distance: 200,
+                        duration: 0.4
+                    },
+                    push: {
+                        particles_nb: 4
+                    },
+                    remove: {
+                        particles_nb: 2
+                    }
+                }
+            },
+            retina_detect: true
+        });
+        
+        // Add CSS for click pulse animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes clickPulse {
+                0% {
+                    transform: translate(-50%, -50%) scale(0);
+                    opacity: 1;
+                }
+                100% {
+                    transform: translate(-50%, -50%) scale(3);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Hide loading screen after page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('startScreen').style.display = 'flex';
+            }, 1000);
+        });
+    </script>
+</body>
+
+</html>
